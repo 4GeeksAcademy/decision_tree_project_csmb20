@@ -316,3 +316,73 @@ plot_tree(diabetes_model, feature_names=features, class_names=['No Diabetes','Di
 plt.show()
 
 dump(diabetes_model, open("decision_tree_classifier_default_42.sav", "wb"))
+
+## Improve model with random forest classifier
+
+optim_best_depth = grid.best_params_['max_depth']
+
+diabetes_model = RandomForestClassifier(max_depth=optim_best_depth, random_state=42)
+diabetes_model.fit(X_train, y_train)
+
+# Perform prediction
+y_pred = diabetes_model.predict(X_test)
+
+# Compute accuracy, precision, recall, and f1 score
+
+accuracy = accuracy_score(y_test, y_pred)
+precision = precision_score(y_test, y_pred)
+recall = recall_score(y_test, y_pred)
+f1 = f1_score(y_test, y_pred)
+
+print(f'The accuracy score of the model is: {accuracy}\n')
+print(f'The precision score of the model is: {precision}\n')
+print(f'The recall score of the model is: {recall}\n')
+print(f'The F1 score of the model is: {f1}')
+
+fig, axis = plt.subplots(2,2,figsize=(15,15))
+plot_tree(diabetes_model.estimators_[0], feature_names=features, class_names=['No Diabetes','Diabetes'], filled=True, ax = axis[0, 0])
+plot_tree(diabetes_model.estimators_[1], feature_names=features, class_names=['No Diabetes','Diabetes'], filled=True, ax = axis[0, 1])
+plot_tree(diabetes_model.estimators_[2], feature_names=features, class_names=['No Diabetes','Diabetes'], filled=True, ax = axis[1, 0])
+plot_tree(diabetes_model.estimators_[3], feature_names=features, class_names=['No Diabetes','Diabetes'], filled=True, ax = axis[1, 1])
+plt.show()
+
+# Hyperparameter optimization
+
+hyperparams = {
+    "max_depth": [None, 2, 4, 6, 8, 10],
+    "n_estimators": [100, 200, 300, 500]
+    
+}
+
+# We initialize the grid
+grid = GridSearchCV(diabetes_model, hyperparams, scoring = 'accuracy', cv = 5)
+grid.fit(X_train, y_train)
+
+# Get best parameters
+print(f"Best hyperparameters: {grid.best_params_}")
+
+# Test best hyperparameter combination
+
+diabetes_model = RandomForestClassifier(**grid.best_params_)
+diabetes_model.fit(X_train, y_train)
+y_pred = diabetes_model.predict(X_test)
+
+# Compute accuracy, precision, and recall
+grid_accuracy   = accuracy_score(y_test, y_pred)
+grid_precision  = precision_score(y_test, y_pred)
+grid_recall     = recall_score(y_test, y_pred)
+grid_f1         = f1_score(y_test, y_pred)
+
+print('The best linear regression model to predict the health factor uses the following independent variables\n')
+for i, col in enumerate(features):
+    print(f'{i+1}. {col}')
+print('\n')
+
+print(f'The linear regression after processing the data has the following performance parameters:\n')
+print(f'Accuracy = {grid_accuracy:0.3f}')
+print(f'Precision = {grid_precision:0.3f}')
+print(f'Recall = {grid_recall:0.3f}')
+print(f'F1 Score = {grid_f1:0.3f}\n')
+
+## Save the model
+dump(diabetes_model, open("random_forest_classifier_default_42.sav", "wb"))
